@@ -163,6 +163,46 @@ these nodes; it is off by default and costs nothing while disabled.
   - The SECourses MiniMax H3 video and image presets place this node right before the
     output node. Switch it off (or bypass it) to send nothing.
 
+## MiniMax H3 Fast Motion Fix
+
+MiniMax H3 smears very fast action (flips, fights, sword swings, whip-fast turns) into
+rope-like blurs: each of its latent frames covers up to four video frames, and four very
+different poses do not fit in one. Re-rendering at the same timing keeps the smear.
+
+**`MiniMax H3 Fast Motion Fix (re-render fast action)`** (category `SECourses/MiniMax H3`)
+fixes it in one step after stage 1. It finds the moments where the stage-1 latent changes
+too abruptly, plays them in slow motion (every frame held 2-4 times), re-renders the slowed
+clip video-to-video at your `width` x `height`, then drops the extra frames again. The
+output has exactly the stage-1 frame count and timing. The soundtrack is slowed the same way
+(pitch kept) to guide the re-render, then brought back to real time and blended with the
+original.
+
+- **When to use:** a stage-1 result whose fast action looks smeared. It replaces the normal
+  upscale pass (it upscales too). On a calm clip nothing is slowed and it is a plain
+  re-render; the `report` output says so.
+- **Schedule:** feed `sigmas` from **`MiniMax H3 Re-render Schedule (inject strength)`**:
+  scheduler `beta`, 8 total steps, inject 0.5 = the last 4 steps. Use the `lcm` sampler
+  and the same H3 model as for the upscale pass.
+- **Cost:** the re-render runs on the slowed clip, often 1.3-2x the frames, at most the peak
+  hold (3x with economy, 4x with balanced or max quality). Time per step grows faster than
+  the length (about length^1.7). VAE encode and decode and RAM grow with it: the slowed clip
+  is held in RAM in half precision, about 1.6 GB per 250 frames at 1376x768.
+- **Settings:** `quality` economy (default; the fastest 15%, up to 3x), balanced (25%, up
+  to 4x), max quality (30%, up to 4x). `audio`: keep original, blend favour original
+  (default, 75% original), blend favour new, new only. Advanced: `q` and `d_max` override
+  the preset (0 = preset); `bridge` joins fast moments closer than that many latent frames;
+  `profile` camera-compensated for moving-camera shots; `protect_tail` keeps the last
+  frames at normal speed; `abstain_below` skips the slow motion when no moment clearly
+  stands out (off by default); `audio_denoise` (0.5) sets how much the re-render may
+  change the soundtrack.
+- **Outputs:** `images` and `audio` (the fix), `stage1_images` (stage 1 at the same size,
+  for a before/after compare), `report` (slowed spans, hold runs, slowed length, time factor).
+- **Limits:** first/last-frame guides are dropped for the re-render (the frames are already
+  in the clip; references are kept). Background motion inside a slowed moment can look a
+  little fast afterwards. Frames are stretched to `width` x `height`, so keep the stage-1
+  aspect ratio. It helps big fast moves (a spinning staff, swings, sports); small fast
+  details (a hammer tip) may not improve, so compare with it off at the same seed.
+
 ## Updates
 - Jul 11 2025: ComfyUI-TeaCache supports FLUX-Kontext:
     - It can achieve a 1.5x lossless speedup and a 2x speedup without much visual quality degradation for FLUX-Kontext.
