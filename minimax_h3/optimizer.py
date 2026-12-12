@@ -92,7 +92,7 @@ class H3Optimizer:
             # VSA reproduces the trained pattern, so it runs in every block without extra tokens.
             vsa = sparse_mode == "vsa"
             self.native_patch = native_sparse.SparseAttnPatch(
-                tau=self.sparse_tau, topk_ratio=VSA_KEEP_RATIO if vsa else 0.0, vsa=vsa,
+                tau=self.sparse_tau, topk_ratio=VSA_KEEP_RATIO if vsa else 0.0, vsa=vsa, spark_attn=False,
                 sigma_start=float("inf"), sigma_end=0.0, min_tokens=self.sparse_min_video_rows,
                 dense_blocks=set() if vsa else set(range(self.sparse_dense_layers)), sink_conditioning="exact_kv_and_rows",
                 extra_tokens=0 if vsa else self.sparse_extra_tokens, verbose=verbose)

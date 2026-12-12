@@ -106,8 +106,8 @@ class OptimizerTests(unittest.TestCase):
         with mock.patch.object(self.module.native_sparse, "SparseAttnPatch") as patch_class:
             opt = self.make_optimizer(sparse_mode="vsa", sparse_dense_last_steps=1, sparse_extra_tokens=256)
         kwargs = patch_class.call_args.kwargs
-        self.assertEqual((kwargs["vsa"], kwargs["topk_ratio"], kwargs["extra_tokens"], kwargs["dense_blocks"]),
-                         (True, 0.10, 0, set()))
+        self.assertEqual((kwargs["vsa"], kwargs["spark_attn"], kwargs["topk_ratio"], kwargs["extra_tokens"], kwargs["dense_blocks"]),
+                         (True, False, 0.10, 0, set()))
         for step in range(8):
             opt.step_index = step
             self.assertTrue(all(opt.sparse_window_open(index) for index in (0, 1, 49)))
